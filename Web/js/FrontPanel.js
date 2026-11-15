@@ -208,6 +208,10 @@ MR.frontPanel.loadRooms = async function () {
   var ghosts = rooms.filter(function (x) { return x.ghost; }).length;
   MR.$('roomBotHint').textContent = rooms.length + '개 방' +
     (ghosts ? ' · 유령 ' + ghosts + '개(자동 정리 ' + (g.enabled ? 'ON' : 'OFF') + ')' : '');
+  if (!rooms.length) {
+    body.innerHTML = '<tr><td colspan="7" class="empty">열려 있는 방이 없습니다 — 게임에서 방을 만들면 여기에 나타납니다.</td></tr>';
+    return;
+  }
   rooms.forEach(function (room) {
     var tr = document.createElement('tr');
     tr.innerHTML = '<td>' + MR.esc(room.id) + '</td>' +

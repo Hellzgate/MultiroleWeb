@@ -109,8 +109,15 @@ MR.statusPanel = {
   },
 
   load: async function () {
+    var grid = MR.$('statusGrid');
+    if (grid && !grid.children.length) {
+      grid.innerHTML = '<div class="card"><div class="empty">불러오는 중…</div></div>';
+    }
     var r = await MR.api('GET', '/api/status');
-    if (r.status !== 200 || !r.data) return;
+    if (r.status !== 200 || !r.data) {
+      if (grid) grid.innerHTML = '<div class="card"><div class="empty">상태를 읽지 못했습니다 (HTTP ' + r.status + ')</div></div>';
+      return;
+    }
     var st = r.data;
     MR.header.apply(st);
     MR.$('statusTime').textContent = '갱신 ' + st.now;

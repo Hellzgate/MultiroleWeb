@@ -1,7 +1,13 @@
-/* CardPanel — cdb 카드 검색 + 갱신 확인 */
+/* CardPanel — cdb 카드 검색 + 갱신 확인
+   v1.10.2: 카드 썸네일(이 화면의 유일한 색) · 출처 셀 한 줄 · 색 토큰화 · 불러오는 중. */
 window.MR = window.MR || {};
 
 MR.cardPanel = {
+  /* 썸네일은 브라우저가 images.ygoprodeck.com 에서 직접 받는다.
+     커스텀/프리릴리즈 카드는 404 → 빗금 자리표시로 조용히 대체된다. */
+  THUMBS: true,
+  THUMB_URL: 'https://images.ygoprodeck.com/images/cards_small/',
+
   load: function () {
     MR.cardPanel.loadChanges();
     MR.cardPanel.search();
@@ -24,9 +30,9 @@ MR.cardPanel = {
     }
     MR.$('cardChangeSummary').textContent = '(' + (d.at || '') + ' 기준)';
     var html = '<div>전체 <b>' + c.total + '</b>장 · ' +
-      '추가 <b style="color:#9ff0bd">' + c.added + '</b> · ' +
-      '변경 <b style="color:#f7dc9c">' + c.changed + '</b> · ' +
-      '삭제 <b style="color:#f7b4b4">' + c.removed + '</b></div>';
+      '추가 <b style="color:var(--ok)">' + c.added + '</b> · ' +
+      '변경 <b style="color:var(--warn)">' + c.changed + '</b> · ' +
+      '삭제 <b style="color:var(--err)">' + c.removed + '</b></div>';
 
     function rows(list, fmt) {
       if (!list || !list.length) return '';
@@ -49,9 +55,21 @@ MR.cardPanel = {
 
   _seq: 0,
 
+  thumb: function (id) {
+    if (!MR.cardPanel.THUMBS) return '';
+    var s = String(id || '');
+    if (!/^\d+$/.test(s)) return '';
+    return '<span class="thumb"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="' +
+      MR.cardPanel.THUMB_URL + s + '.jpg"></span>';
+  },
+
   search: async function () {
     var q = (MR.$('cardQuery') || {}).value || '';
     var seq = ++MR.cardPanel._seq;
+    var body = MR.$('cardBody');
+    if (body && !body.children.length) {
+      body.innerHTML = '<tr class="loading"><td colspan="7">불러오는 중…</td></tr>';
+    }
     var r = await MR.api('GET', '/api/cards?limit=100&q=' + encodeURIComponent(q));
     if (seq !== MR.cardPanel._seq) return;      // 탭 진입 시의 빈 검색이 뒤늦게 도착해 덮어쓰는 것 방지
     if (r.status !== 200 || !r.data) {
@@ -61,17 +79,29 @@ MR.cardPanel = {
     var items = r.data.items || [];
     MR.$('cardHint').textContent = (r.data.files || []).length + '개 cdb';
     MR.$('cardCount').textContent = items.length ? '(' + items.length + ')' : '';
-    MR.$('cardBody').innerHTML = items.map(function (x) {
-      return '<tr data-cid="' + x.id + '" style="cursor:pointer"><td><code>' + x.id + '</code></td>' +
-        '<td>' + MR.esc(x.name) + '</td>' +
-        '<td class="muted">' + MR.esc(x.kind) + '</td>' +
+    body.innerHTML = items.map(function (x) {
+      return '<tr data-cid="' + x.id + '" style="cursor:pointer">' +
+        '<td class="nowrap"><code>' + x.id + '</code></td>' +
+        '<td><span class="cellname">' + MR.cardPanel.thumb(x.id) +
+        '<span class="t">' + MR.esc(x.name) + '</span></span></td>' +
+        '<td class="muted nowrap">' + MR.esc(x.kind) + '</td>' +
         '<td>' + (x.level === undefined || x.level === null ? '' : x.level) + '</td>' +
-        '<td class="muted">' + (x.atk || 0) + ' / ' + (x.def || 0) + '</td>' +
-        '<td class="muted" style="font-size:11.5px">' + MR.esc(x.src || '') +
-        (x.mtime ? '<br>' + MR.esc(x.mtime) : '') + '</td>' +
-        '<td class="muted" style="font-size:11.5px">' + MR.esc(x.desc || '') + '</td></tr>';
-    }).join('') || '<tr><td colspan="7" class="muted">결과 없음</td></tr>';
-    Array.prototype.forEach.call(MR.$('cardBody').querySelectorAll('tr[data-cid]'), function (tr) {
+        '<td class="muted nowrap">' + (x.atk || 0) + ' / ' + (x.def || 0) + '</td>' +
+        '<td class="tight" title="' + MR.esc((x.src || '') + (x.mtime ? ' · ' + x.mtime : '')) + '">' +
+        MR.esc(x.src || '') + '</td>' +
+        '<td class="desc"><span class="d">' + MR.esc(x.desc || '') + '</span></td></tr>';
+    }).join('') || '<tr><td colspan="7" class="muted">조건에 맞는 카드가 없습니다.</td></tr>';
+
+    /* 썸네일 실패는 조용히 빗금으로 (외부 이미지 의존이 화면을 깨지 않게) */
+    Array.prototype.forEach.call(body.querySelectorAll('.thumb img'), function (im) {
+      im.onerror = function () {
+        var p = im.parentNode;
+        if (p) { p.className = 'thumb noimg'; }
+        im.remove();
+      };
+    });
+
+    Array.prototype.forEach.call(body.querySelectorAll('tr[data-cid]'), function (tr) {
       tr.onclick = function () { MR.cardPanel.detail(tr.getAttribute('data-cid')); };
     });
   },
@@ -85,13 +115,13 @@ MR.cardPanel = {
     for (var i = 1; i <= 5; i++) {
       if (d['str' + i]) str.push('<div>#' + i + ' ' + MR.esc(d['str' + i]) + '</div>');
     }
-    box.innerHTML = '<div style="color:#e6e9ef;font-size:14px;margin-bottom:6px"><b>' +
+    box.innerHTML = '<div style="color:var(--fg);font-size:14px;margin-bottom:6px"><b>' +
       MR.esc(d.name) + '</b> <code>' + d.id + '</code> ' +
       '<span class="tag">' + MR.esc(d.kind) + '</span>' +
       (d.attr ? ' <span class="tag">' + MR.esc(d.attr) + '</span>' : '') +
       (d.race ? ' <span class="tag">' + MR.esc(d.race) + '</span>' : '') + '</div>' +
       '<div style="white-space:pre-wrap;line-height:1.6">' + MR.esc(d.desc || '') + '</div>' +
-      (str.length ? '<div style="margin-top:8px;color:#8b93a7;font-size:12px">' + str.join('') + '</div>' : '') +
+      (str.length ? '<div style="margin-top:8px;color:var(--muted);font-size:12px">' + str.join('') + '</div>' : '') +
       '<div class="muted" style="margin-top:8px">출처 ' + MR.esc((d.cdb || {}).name || '?') +
       ' · 갱신 ' + MR.esc((d.cdb || {}).mtime || '?') + '</div>';
   },
