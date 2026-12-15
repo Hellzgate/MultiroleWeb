@@ -1,3 +1,13 @@
+# v1.11.0 — 카드 탭: 카드 DB 브라우저 (한국어·필터·페이지·상세)
+
+- **한국어 카드 이름/설명**: `App/cards-ko.json.gz` (한국어 cdb 19,652장, `tools/build-ko-json.py`) 를 카드 ID 로 병합. 한국어 이름·설명으로도 검색
+- **서버 검색 API 확장** (`/api/cards`): `kind`(monster/spell/trap) · `sub`(일반/효과/융합/싱크로/엑시즈/링크/펜듈럼/튜너/토큰/속공/지속/카운터…) · `attr` · `race` · `level` · `atk_min`·`atk_max` · `def_min`·`def_max` · `group`(official/prerelease/unofficial/rush/skill/other) · `sort`(relevance/name/id/atk/def/level) · `offset`/`limit` → 응답에 `total`
+- **`GET /api/cards/meta`**: 필터 선택지(속성·종족·종류·출처 및 장수)
+- **매핑 수정**: `RACE` 가 ocgcore 상수와 어긋나 잘못 표시되던 문제(0x10 이하부터 전부 밀림) 수정, 함정이 `?` 로 보이던 `kind_text` 수정, 함정/마법 세부 종류(속공/지속/장착/필드/카운터) 표시, 펜듈럼 스케일(`level` 상위 바이트) 및 링크 마커(`def` 비트) 디코드, `texts.str1~16` 동적 로드
+- **UI**: 기본 공식·이름순 목록(unofficial 더미 제외), 검색 입력 350ms 디바운스, 필터 9종, 50장 페이지(처음/이전/다음/끝), 행 클릭 → 상세 모달(큰 이미지·태그·스탯·한/영 효과·보조 문자열), `cdb 갱신 확인` 은 접이식으로 이동
+- **유지**: `/api/cards/<id>` · `/api/cards/changes` · `POST /api/cards/snapshot` (기존 응답 키 유지)
+- 검증: `--selftest` **133/133** (로컬) · 컨테이너 `134/134` · NAS 배포 `multirole-web:1.11.0` (health=1.11.0) · 실서비스 브라우저 검색/필터/상세/페이지 확인
+
 # v1.10.1 — 테마 2벌 (라이트/다크)
 
 - `html[data-theme]` 토큰 2벌 + 테마별 `color-scheme` → 브라우저 '강제 다크(자동 어둡게)'가 페이지를 다시 뒤집지 않는다

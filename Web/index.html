@@ -204,36 +204,85 @@
   </section>
   <!-- 카드 -->
   <section id="tab-cards" class="hidden">
-    <div class="toolbar">
-      <input type="text" id="cardQuery" placeholder="카드 ID · 이름 · 효과 문구" style="max-width:340px">
-      <button id="btnCardSearch" class="primary">검색</button>
-      <span class="muted" id="cardHint"></span>
+    <div class="card" style="margin-bottom:14px">
+      <div class="toolbar" style="margin-bottom:10px">
+        <input type="text" id="cardQuery" placeholder="카드 이름(한국어·영어) · 카드 ID · 효과 문구" style="max-width:420px" autocomplete="off">
+        <button id="btnCardSearch" class="primary">검색</button>
+        <button id="btnCardReset" class="sm">초기화</button>
+        <span class="muted" id="cardHint"></span>
+      </div>
+      <div class="cfilters">
+        <label>분류
+          <select id="cfKind">
+            <option value="">전체</option>
+            <option value="monster">몬스터</option>
+            <option value="spell">마법</option>
+            <option value="trap">함정</option>
+          </select>
+        </label>
+        <label>종류<select id="cfSub"><option value="">전체</option></select></label>
+        <label>속성<select id="cfAttr"><option value="">전체</option></select></label>
+        <label>종족<select id="cfRace"><option value="">전체</option></select></label>
+        <label>레벨<select id="cfLevel"><option value="">전체</option></select></label>
+        <label>출처<select id="cfGroup"><option value="">전체</option></select></label>
+        <label>정렬
+          <select id="cfSort">
+            <option value="relevance">관련도</option>
+            <option value="name">이름순</option>
+            <option value="id">ID순</option>
+            <option value="atk">ATK 높은순</option>
+            <option value="def">DEF 높은순</option>
+            <option value="level">레벨 높은순</option>
+          </select>
+        </label>
+        <label class="range">ATK
+          <span class="r"><input type="number" id="cfAtkMin" placeholder="최소" min="0"><span>~</span><input type="number" id="cfAtkMax" placeholder="최대" min="0"></span>
+        </label>
+        <label class="range">DEF
+          <span class="r"><input type="number" id="cfDefMin" placeholder="최소" min="0"><span>~</span><input type="number" id="cfDefMax" placeholder="최대" min="0"></span>
+        </label>
+      </div>
     </div>
     <div class="card" style="margin-bottom:14px">
-      <h3>cdb 갱신 확인 <span class="muted" id="cardChangeSummary"></span></h3>
-      <details style="margin-top:0;border-top:0;padding-top:0">
-        <summary>갱신하면 자동으로 이전 상태와 비교합니다</summary>
+      <div class="cardlisthead">
+        <h3 style="margin:0">카드 <span class="muted" id="cardCount"></span></h3>
+        <div class="cpager" id="cardPagerTop"></div>
+      </div>
+      <div class="ctablewrap">
+        <table class="ctable">
+          <thead><tr><th>카드</th><th>분류</th><th>속성·종족</th><th>레벨</th><th class="num">ATK / DEF</th><th>출처</th></tr></thead>
+          <tbody id="cardBody"></tbody>
+        </table>
+      </div>
+      <div class="cpager" id="cardPager"></div>
+    </div>
+    <div class="card">
+      <details>
+        <summary>cdb 갱신 확인 <span class="muted" id="cardChangeSummary"></span></summary>
         <div class="body">
           <code>databases</code> 저장소를 갱신하면 스냅샷을 떠서 직전 상태와 비교합니다.
           아래 목록이 이번 갱신에서 추가·변경·삭제된 카드입니다.
+          <div class="toolbar" style="margin:12px 0 8px">
+            <button id="btnCardSnapshot" class="sm">지금 스냅샷(기준 갱신)</button>
+            <button id="btnCardChanges" class="sm">변경 내역 새로고침</button>
+          </div>
+          <div id="cardChanges" class="muted" style="line-height:1.8"></div>
+          <details style="margin-top:10px">
+            <summary>cdb 파일 목록</summary>
+            <div class="ctablewrap"><table style="margin-top:8px"><thead><tr><th>파일</th><th>크기</th><th>갱신 시각</th></tr></thead>
+            <tbody id="cardFiles"></tbody></table></div>
+          </details>
         </div>
       </details>
-      <div class="toolbar" style="margin:0 0 8px">
-        <button id="btnCardSnapshot" class="sm">지금 스냅샷(기준 갱신)</button>
-        <button id="btnCardChanges" class="sm">변경 내역 새로고침</button>
-      </div>
-      <div id="cardChanges" class="muted" style="line-height:1.8"></div>
-      <details style="margin-top:10px">
-        <summary style="cursor:pointer;color:var(--fg2);font-size:13px">cdb 파일 목록</summary>
-        <table style="margin-top:8px"><thead><tr><th>파일</th><th>크기</th><th>갱신 시각</th></tr></thead>
-        <tbody id="cardFiles"></tbody></table>
-      </details>
     </div>
-    <div class="card">
-      <h3>검색 결과 <span class="muted" id="cardCount"></span></h3>
-      <table><thead><tr><th>ID</th><th>이름</th><th>종류</th><th>Lv</th><th>ATK/DEF</th><th>출처 cdb</th><th>설명</th></tr></thead>
-      <tbody id="cardBody"></tbody></table>
-      <div id="cardDetail" class="muted" style="margin-top:10px"></div>
+    <div class="modal" id="cardModal">
+      <div class="box cardmodal">
+        <div class="cardmodal-head">
+          <div><h2 id="cmTitle"></h2><div class="muted" id="cmSub"></div></div>
+          <button id="cmClose" class="sm" type="button">닫기</button>
+        </div>
+        <div id="cmBody"></div>
+      </div>
     </div>
   </section>
 

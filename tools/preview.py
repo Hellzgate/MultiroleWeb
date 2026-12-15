@@ -136,14 +136,26 @@ REPLAYS = {"dir": "/multirole/replays", "items": [
     {"name": "2211.yrpX", "bytes": 517220, "at": "11-12 23:12"},
 ]}
 
-CARDS = {"total": 3, "items": [
-    {"id": 14558127, "name": "Ash Blossom & Joyous Spring", "type": "몬스터", "level": 3,
-     "atk": 0, "def": 1800, "src": "cards.cdb", "desc": "When a card or effect is activated..."},
-    {"id": 101403001, "name": "The Sun God's Poet - Helpoemer", "type": "몬스터", "level": 4,
-     "atk": 2000, "def": 1400, "src": "prerelease-imph.cdb", "desc": "If this card is Summoned..."},
-    {"id": 10045474, "name": "Infinite Impermanence", "type": "함정", "level": 0,
-     "atk": 0, "def": 0, "src": "cards.cdb", "desc": "Target 1 face-up monster your opponent controls..."},
+CARDS = {"total": 3, "offset": 0, "limit": 50, "items": [
+    {"id": 14558127, "name": "Ash Blossom & Joyous Spring", "name_ko": "하루 우라라",
+     "type": 0x21, "kind": "효과 몬스터 · 튜너", "kind_group": "monster", "attr": "화염", "race": "언데드족",
+     "level": 3, "level_mode": "level", "lscale": None, "rscale": None, "markers": "",
+     "atk": 0, "def": 1800, "src": "cards.cdb", "group": "official", "mtime": "12-15 14:35:02", "desc": ""},
+    {"id": 101403001, "name": "The Sun God's Poet - Helpoemer", "name_ko": "태양신의 시인-헬포어머",
+     "type": 0x21, "kind": "효과 몬스터", "kind_group": "monster", "attr": "어둠", "race": "악마족",
+     "level": 4, "level_mode": "level", "lscale": None, "rscale": None, "markers": "",
+     "atk": 2000, "def": 1400, "src": "prerelease-imph.cdb", "group": "prerelease", "mtime": "12-15 14:35:02", "desc": ""},
+    {"id": 10045474, "name": "Infinite Impermanence", "name_ko": "무한포영",
+     "type": 0x4, "kind": "일반 함정", "kind_group": "trap", "attr": "", "race": "",
+     "level": 0, "level_mode": "level", "lscale": None, "rscale": None, "markers": "",
+     "atk": 0, "def": 0, "src": "cards.cdb", "group": "official", "mtime": "12-15 14:35:02", "desc": ""},
 ]}
+CARD_META = {"total": 3, "ko": True,
+             "attrs": [{"code": 1, "label": "땅"}, {"code": 32, "label": "어둠"}],
+             "races": [{"code": 8, "label": "악마족"}, {"code": 16, "label": "언데드족"}],
+             "subs": [{"key": "effect", "label": "효과 몬스터"}],
+             "groups": [{"key": "official", "label": "공식", "count": 2},
+                        {"key": "prerelease", "label": "프리릴리즈", "count": 1}]}
 
 CARDS_CHANGES = {"changed": True, "added": 2, "removed": 0, "modified": 1,
                  "items": [{"kind": "추가", "id": 101403001, "name": "The Sun God's Poet"},
@@ -220,8 +232,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(REPLAYS)
         if p == "/api/cards/changes":
             return self._json(CARDS_CHANGES)
+        if p == "/api/cards/meta":
+            return self._json(CARD_META)
         if p == "/api/cards":
-            return self._json(CARDS)
+            items = list(CARDS["items"])
+            q = (q.get("q") or [""])[0].strip().lower()
+            if q:
+                items = [x for x in items if q in (x.get("name_ko") or "").lower() or q in x["name"].lower()]
+            return self._json({"items": items, "total": len(items), "offset": 0, "limit": 50, "files": []})
         if p.startswith("/api/cards/"):
             return self._json(CARDS["items"][1])
         if p.startswith("/api/"):

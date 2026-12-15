@@ -16,8 +16,16 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import VERSION, WEB_DIR
-from .Auth import (clear_cookie_headers, cookie_value, login_cookie_headers, login_page,
-                   matches, session_cookie_headers, setup_page, token_ok)
+from .Auth import (
+    clear_cookie_headers,
+    cookie_value,
+    login_cookie_headers,
+    login_page,
+    matches,
+    session_cookie_headers,
+    setup_page,
+    token_ok,
+)
 from .AuthStore import COOKIE as SESSION_COOKIE, SESSION_TTL
 from .ConfigSchema import KEY_DOCS, is_int, validate
 from . import Bots
@@ -63,7 +71,9 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
-    def _send(self, code, body=b"", ctype="application/json; charset=utf-8", extra=None):
+    def _send(
+        self, code, body=b"", ctype="application/json; charset=utf-8", extra=None
+    ):
         if isinstance(body, str):
             body = body.encode("utf-8")
         try:
@@ -81,7 +91,9 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
     def _json(self, obj, code=200):
-        self._send(code, json.dumps(obj, ensure_ascii=False), "application/json; charset=utf-8")
+        self._send(
+            code, json.dumps(obj, ensure_ascii=False), "application/json; charset=utf-8"
+        )
 
     def _read_body(self):
         try:
@@ -111,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if isinstance(self.connection, ssl.SSLSocket):
                 return True
-        except Exception:                  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             pass
         return (self.headers.get("X-Forwarded-Proto") or "").strip().lower() == "https"
 
@@ -121,7 +133,7 @@ class Handler(BaseHTTPRequestHandler):
         mode = getattr(st, "auth_mode", "both")
         auth = self.app.auth
         if mode == "token":
-            return token_ok(self.headers, st.token)          # 토큰 없으면 통과(기존 동작)
+            return token_ok(self.headers, st.token)  # 토큰 없으면 통과(기존 동작)
         if st.token and token_ok(self.headers, st.token):
             return True
         has_account = bool(auth and auth.exists())
@@ -129,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
             if auth.verify_session(cookie_value(self.headers, SESSION_COOKIE)):
                 return True
         if mode != "account" and not st.token and not has_account:
-            return True                                       # 인증 미설정(LAN 전용)
+            return True  # 인증 미설정(LAN 전용)
         return False
 
     def _guard(self):
@@ -200,24 +212,39 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             if not self._authed():
                 st = self.app.st
-                need_setup = (getattr(st, "auth_mode", "both") != "token"
-                              and self.app.auth is not None and not self.app.auth.exists())
-                self._send(200, setup_page() if need_setup else login_page(),
-                           "text/html; charset=utf-8")
+                need_setup = (
+                    getattr(st, "auth_mode", "both") != "token"
+                    and self.app.auth is not None
+                    and not self.app.auth.exists()
+                )
+                self._send(
+                    200,
+                    setup_page() if need_setup else login_page(),
+                    "text/html; charset=utf-8",
+                )
                 return
             if qs.get("raw"):
                 if not self._serve_static("index.html"):
-                    self._send(500, "<h1>Web/index.html missing</h1>", STATIC_TYPES[".html"])
+                    self._send(
+                        500, "<h1>Web/index.html missing</h1>", STATIC_TYPES[".html"]
+                    )
                 return
             page = render_index()
             if page is None:
-                self._send(500, "<h1>Web/index.html missing</h1>", STATIC_TYPES[".html"])
+                self._send(
+                    500, "<h1>Web/index.html missing</h1>", STATIC_TYPES[".html"]
+                )
                 return
             self._send(200, page, "text/html; charset=utf-8")
             return
 
         # 아이콘은 인증 없이 (로그인 화면 탭 아이콘). ico 도 실제 파일로 응답한다.
-        if path in ("/favicon.ico", "/favicon.png", "/apple-touch-icon.png", "/favicon-512.png"):
+        if path in (
+            "/favicon.ico",
+            "/favicon.png",
+            "/apple-touch-icon.png",
+            "/favicon-512.png",
+        ):
             if not self._serve_static(path.lstrip("/")):
                 self._send(404, "not found", "text/plain; charset=utf-8")
             return
@@ -248,7 +275,9 @@ class Handler(BaseHTTPRequestHandler):
                     "docs": KEY_DOCS,
                     "path": real,
                     "pendingRestart": bool(
-                        sup.is_running() and sup.running_hash and sup.running_hash != file_sha256(real)
+                        sup.is_running()
+                        and sup.running_hash
+                        and sup.running_hash != file_sha256(real)
                     ),
                 }
             )
@@ -263,6 +292,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/front":
             from .RoomSpec import BASE_DEFAULTS
             from . import Banlists
+
             st = self.app.st
             room = st.effective_room()
             docs = {
@@ -272,9 +302,12 @@ class Handler(BaseHTTPRequestHandler):
                 "time": "제한 시간 초 (30~6000)",
                 "best": "1 = 단판, 3 = 3판 2선승",
                 "mr": "마스터 룰 5 = 최신(2020)",
-                "main_min": "메인 덱 최소", "main_max": "메인 덱 최대",
-                "extra_min": "엑스트라 최소", "extra_max": "엑스트라 최대",
-                "side_min": "사이드 최소", "side_max": "사이드 최대",
+                "main_min": "메인 덱 최소",
+                "main_max": "메인 덱 최대",
+                "extra_min": "엑스트라 최소",
+                "extra_max": "엑스트라 최대",
+                "side_min": "사이드 최소",
+                "side_max": "사이드 최대",
                 "tag": "1 = 태그 듀얼(2:2)",
                 "mode": "ocg / tcg / both / pre / any",
                 "default_room": "비밀번호 칸이 비었을 때 쓸 방 이름",
@@ -285,13 +318,19 @@ class Handler(BaseHTTPRequestHandler):
                 banlists = Banlists.scan(st)
             except Exception:
                 banlists = []
-            self._json({"room": room, "base": BASE_DEFAULTS,
-                        "overrides": st.room_overrides, "docs": docs,
-                        "banlists": banlists,
-                        "banlistHash": Banlists.resolve(st, room.get("banlist")),
-                        "path": st.front_json,
-                        "frontPort": st.front_port,
-                        "enabled": st.front_port > 0})
+            self._json(
+                {
+                    "room": room,
+                    "base": BASE_DEFAULTS,
+                    "overrides": st.room_overrides,
+                    "docs": docs,
+                    "banlists": banlists,
+                    "banlistHash": Banlists.resolve(st, room.get("banlist")),
+                    "path": st.front_json,
+                    "frontPort": st.front_port,
+                    "enabled": st.front_port > 0,
+                }
+            )
             return
 
         if path == "/api/status":
@@ -313,25 +352,34 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/account":
             st = self.app.st
             auth = self.app.auth
-            self._json({"mode": getattr(st, "auth_mode", "both"),
-                        "hasAccount": bool(auth and auth.exists()),
-                        "id": (auth.data or {}).get("id") if auth else None,
-                        "tokenEnabled": bool(st.token) and st.auth_mode != "account"})
+            self._json(
+                {
+                    "mode": getattr(st, "auth_mode", "both"),
+                    "hasAccount": bool(auth and auth.exists()),
+                    "id": (auth.data or {}).get("id") if auth else None,
+                    "tokenEnabled": bool(st.token) and st.auth_mode != "account",
+                }
+            )
             return
 
         if path == "/api/rooms":
             st = self.app.st
             rooms = []
             try:
-                with urllib.request.urlopen("http://127.0.0.1:%d/api/getrooms" % st.list_port,
-                                            timeout=4) as resp:
+                with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/getrooms" % st.list_port, timeout=4
+                ) as resp:
                     raw = resp.read().decode("utf-8", "replace")
                 rooms = json.loads(raw.split("\r\n\r\n", 1)[-1]).get("rooms", [])
             except Exception as exc:  # noqa: BLE001
                 self._json({"error": str(exc), "rooms": []}, 502)
                 return
             ghost = getattr(self.app, "ghost", None)
-            counts = self.app.front.session_counts() if getattr(self.app, "front", None) else {}
+            counts = (
+                self.app.front.session_counts()
+                if getattr(self.app, "front", None)
+                else {}
+            )
             bots = getattr(ghost, "bot_rooms", None) or {}
             ghosts = getattr(ghost, "ghost_rooms", None) or set()
             slim = []
@@ -347,30 +395,50 @@ class Handler(BaseHTTPRequestHandler):
                 if front is not None:
                     try:
                         ips = front.room_ips(rid)
-                    except Exception:              # noqa: BLE001
+                    except Exception:  # noqa: BLE001
                         ips = []
-                slim.append({"id": rid, "notes": r.get("roomnotes"),
-                             "needpass": r.get("needpass"), "started": r.get("istart") == "start",
-                             "users": [u.get("name") for u in (r.get("users") or [])],
-                             "ips": ips,
-                             "humans": max(0, humans),
-                             "bot": bots.get(rid),
-                             "ghost": rid in ghosts})
-            self._json({"rooms": slim,
-                        "ghost": {"enabled": bool(getattr(ghost, "enabled", False)),
-                                  "timeout": getattr(ghost, "timeout", 0),
-                                  "history": getattr(ghost, "history", [])[-5:]}})
+                slim.append(
+                    {
+                        "id": rid,
+                        "notes": r.get("roomnotes"),
+                        "needpass": r.get("needpass"),
+                        "started": r.get("istart") == "start",
+                        "users": [u.get("name") for u in (r.get("users") or [])],
+                        "ips": ips,
+                        "humans": max(0, humans),
+                        "bot": bots.get(rid),
+                        "ghost": rid in ghosts,
+                    }
+                )
+            self._json(
+                {
+                    "rooms": slim,
+                    "ghost": {
+                        "enabled": bool(getattr(ghost, "enabled", False)),
+                        "timeout": getattr(ghost, "timeout", 0),
+                        "history": getattr(ghost, "history", [])[-5:],
+                    },
+                }
+            )
             return
 
         if path == "/api/bot":
             st = self.app.st
-            out = {"enabled": st.bot_enabled, "url": st.bot_url,
-                   "deck": st.bot_deck, "name": st.bot_name, "status": None, "error": None}
+            out = {
+                "enabled": st.bot_enabled,
+                "url": st.bot_url,
+                "deck": st.bot_deck,
+                "name": st.bot_name,
+                "status": None,
+                "error": None,
+            }
             if st.bot_enabled:
                 try:
                     req = urllib.request.Request(st.bot_url + "/status")
                     with urllib.request.urlopen(req, timeout=3) as resp:
-                        out["status"] = json.loads(resp.read().decode("utf-8", "replace") or "{}")
+                        out["status"] = json.loads(
+                            resp.read().decode("utf-8", "replace") or "{}"
+                        )
                 except Exception as exc:  # noqa: BLE001
                     out["error"] = str(exc)
             self._json(out)
@@ -381,26 +449,45 @@ class Handler(BaseHTTPRequestHandler):
             status, decks, err = None, [], None
             if st.bot_enabled:
                 try:
-                    with urllib.request.urlopen(st.bot_url + "/status", timeout=3) as resp:
-                        status = json.loads(resp.read().decode("utf-8", "replace") or "{}")
-                    with urllib.request.urlopen(st.bot_url + "/decks", timeout=3) as resp:
-                        decks = (json.loads(resp.read().decode("utf-8", "replace") or "{}")
-                                 or {}).get("decks") or []
+                    with urllib.request.urlopen(
+                        st.bot_url + "/status", timeout=3
+                    ) as resp:
+                        status = json.loads(
+                            resp.read().decode("utf-8", "replace") or "{}"
+                        )
+                    with urllib.request.urlopen(
+                        st.bot_url + "/decks", timeout=3
+                    ) as resp:
+                        decks = (
+                            json.loads(resp.read().decode("utf-8", "replace") or "{}")
+                            or {}
+                        ).get("decks") or []
                 except Exception as exc:  # noqa: BLE001
                     err = str(exc)
             rooms = []
             try:
-                with urllib.request.urlopen("http://127.0.0.1:%d/api/getrooms" % st.list_port,
-                                            timeout=4) as resp:
+                with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/getrooms" % st.list_port, timeout=4
+                ) as resp:
                     raw_rooms = resp.read().decode("utf-8", "replace")
-                for r in json.loads(raw_rooms.split("\r\n\r\n", 1)[-1]).get("rooms", []):
-                    rooms.append({"id": r.get("roomid"), "notes": r.get("roomnotes"),
-                                  "started": r.get("istart") == "start",
-                                  "users": [u.get("name") for u in (r.get("users") or [])]})
+                for r in json.loads(raw_rooms.split("\r\n\r\n", 1)[-1]).get(
+                    "rooms", []
+                ):
+                    rooms.append(
+                        {
+                            "id": r.get("roomid"),
+                            "notes": r.get("roomnotes"),
+                            "started": r.get("istart") == "start",
+                            "users": [u.get("name") for u in (r.get("users") or [])],
+                        }
+                    )
             except Exception:  # noqa: BLE001 — 로비가 잠시 없어도 봇 목록은 보여준다
                 pass
-            self._json(Bots.build_view(st.bot_deck, st.bot_name, st.bot_enabled,
-                                       status, decks, rooms, err))
+            self._json(
+                Bots.build_view(
+                    st.bot_deck, st.bot_name, st.bot_enabled, status, decks, rooms, err
+                )
+            )
             return
 
         if path == "/api/cards":
@@ -408,12 +495,44 @@ class Handler(BaseHTTPRequestHandler):
             if cards is None:
                 self._json({"items": [], "error": "카드 인덱스가 없습니다"}, 503)
                 return
-            q = (qs.get("q") or [""])[0]
+
+            def one(name, default=""):
+                return (qs.get(name) or [default])[0]
+
             try:
-                limit = int((qs.get("limit") or ["50"])[0])
+                limit = int(one("limit", "50"))
             except ValueError:
                 limit = 50
-            self._json({"items": cards.search(q, max(1, min(limit, 200))), "files": cards.files()})
+            try:
+                offset = int(one("offset", "0"))
+            except ValueError:
+                offset = 0
+            res = cards.query(
+                q=one("q"),
+                limit=limit,
+                offset=offset,
+                kind=one("kind"),
+                sub=one("sub"),
+                attr=one("attr"),
+                race=one("race"),
+                level=one("level"),
+                atk_min=one("atk_min"),
+                atk_max=one("atk_max"),
+                def_min=one("def_min"),
+                def_max=one("def_max"),
+                group=one("group"),
+                sort=one("sort", "relevance"),
+            )
+            res["files"] = cards.files()
+            self._json(res)
+            return
+
+        if path == "/api/cards/meta":
+            cards = getattr(self.app, "cards", None)
+            if cards is None:
+                self._json({"error": "카드 인덱스가 없습니다"}, 503)
+                return
+            self._json(cards.meta())
             return
 
         if path == "/api/cards/changes":
@@ -423,7 +542,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if path.startswith("/api/cards/"):
             cards = getattr(self.app, "cards", None)
-            tail = path[len("/api/cards/"):]
+            tail = path[len("/api/cards/") :]
             try:
                 cid = int(tail)
             except ValueError:
@@ -523,15 +642,25 @@ class Handler(BaseHTTPRequestHandler):
             pw = (form.get("pw") or [""])[0]
             pw2 = (form.get("pw2") or [pw])[0]
             if pw != pw2:
-                self._send(400, setup_page("비밀번호 확인이 일치하지 않습니다."), STATIC_TYPES[".html"])
+                self._send(
+                    400,
+                    setup_page("비밀번호 확인이 일치하지 않습니다."),
+                    STATIC_TYPES[".html"],
+                )
                 return
             err = auth.create(admin_id, pw)
             if err:
                 self._send(400, setup_page(err), STATIC_TYPES[".html"])
                 return
             self._log("admin account created: %s" % auth.data.get("id"))
-            self._send(302, b"", "text/plain",
-                       session_cookie_headers(auth.issue(), SESSION_TTL, secure=self._is_secure()))
+            self._send(
+                302,
+                b"",
+                "text/plain",
+                session_cookie_headers(
+                    auth.issue(), SESSION_TTL, secure=self._is_secure()
+                ),
+            )
             return
 
         if path == "/api/login":
@@ -546,16 +675,26 @@ class Handler(BaseHTTPRequestHandler):
             if admin_id and auth is not None and auth.exists():
                 wait = auth.locked(ip)
                 if wait > 0:
-                    self._send(429, login_page("너무 많이 틀렸습니다. %d초 뒤 다시 시도하세요." % wait),
-                               STATIC_TYPES[".html"])
+                    self._send(
+                        429,
+                        login_page(
+                            "너무 많이 틀렸습니다. %d초 뒤 다시 시도하세요." % wait
+                        ),
+                        STATIC_TYPES[".html"],
+                    )
                     return
                 ok, msg = auth.check(admin_id, pw)
                 if ok:
                     auth.clear_fails(ip)
                     self._log("login ok: %s" % admin_id)
-                    self._send(302, b"", "text/plain",
-                               session_cookie_headers(auth.issue(), SESSION_TTL,
-                                                      secure=self._is_secure()))
+                    self._send(
+                        302,
+                        b"",
+                        "text/plain",
+                        session_cookie_headers(
+                            auth.issue(), SESSION_TTL, secure=self._is_secure()
+                        ),
+                    )
                 else:
                     auth.note_fail(ip)
                     self._log("login failed: %s (%s)" % (admin_id, ip))
@@ -563,16 +702,27 @@ class Handler(BaseHTTPRequestHandler):
                 return
             # ② 비상용 토큰 로그인
             given = (form.get("token") or [""])[0]
-            if getattr(st, "auth_mode", "both") != "account" and matches(given, st.token):
-                self._send(302, b"", "text/plain",
-                           login_cookie_headers(given, secure=self._is_secure()))
+            if getattr(st, "auth_mode", "both") != "account" and matches(
+                given, st.token
+            ):
+                self._send(
+                    302,
+                    b"",
+                    "text/plain",
+                    login_cookie_headers(given, secure=self._is_secure()),
+                )
             else:
-                self._send(403, login_page("아이디 또는 비밀번호가 올바르지 않습니다."),
-                           STATIC_TYPES[".html"])
+                self._send(
+                    403,
+                    login_page("아이디 또는 비밀번호가 올바르지 않습니다."),
+                    STATIC_TYPES[".html"],
+                )
             return
 
         if path == "/api/logout":
-            self._send(302, b"", "text/plain", clear_cookie_headers(secure=self._is_secure()))
+            self._send(
+                302, b"", "text/plain", clear_cookie_headers(secure=self._is_secure())
+            )
             return
 
         if not self._guard():
@@ -605,7 +755,9 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/stop":
             self.app.sup.want = False
-            threading.Thread(target=lambda: self.app.sup.stop(graceful=True), daemon=True).start()
+            threading.Thread(
+                target=lambda: self.app.sup.stop(graceful=True), daemon=True
+            ).start()
             self._json({"ok": True})
             return
 
@@ -683,9 +835,12 @@ class Handler(BaseHTTPRequestHandler):
             deck = str(payload.get("deck") or st.bot_deck)
             payload["name"] = st.bot_name if deck == st.bot_deck else deck
         try:
-            req = urllib.request.Request(st.bot_url + sub, data=json.dumps(payload).encode("utf-8"),
-                                         method="POST",
-                                         headers={"Content-Type": "application/json"})
+            req = urllib.request.Request(
+                st.bot_url + sub,
+                data=json.dumps(payload).encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "application/json"},
+            )
             with urllib.request.urlopen(req, timeout=10) as resp:
                 data = json.loads(resp.read().decode("utf-8", "replace") or "{}")
         except Exception as exc:  # noqa: BLE001
@@ -698,7 +853,11 @@ class Handler(BaseHTTPRequestHandler):
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         force = (qs.get("force") or ["0"])[0] == "1"
         cfg = load_config(self.app.st)
-        ports = [p for p in (cfg.get("lobbyListingPort"), cfg.get("roomHostingPort")) if is_int(p)]
+        ports = [
+            p
+            for p in (cfg.get("lobbyListingPort"), cfg.get("roomHostingPort"))
+            if is_int(p)
+        ]
         counts = client_counts(ports) or {}
         active = sum(counts.values())
         if active > 0 and not force:
@@ -706,16 +865,25 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     "error": "active_clients",
                     "clients": counts,
-                    "message": "진행 중인 접속이 %d개 있습니다. 재시작하면 방이 끊깁니다." % active,
+                    "message": "진행 중인 접속이 %d개 있습니다. 재시작하면 방이 끊깁니다."
+                    % active,
                 },
                 409,
             )
             return
         errors, _w = validate(cfg)
         if errors:
-            self._json({"error": errors, "message": "설정에 오류가 있어 재시작을 중단했습니다."}, 422)
+            self._json(
+                {
+                    "error": errors,
+                    "message": "설정에 오류가 있어 재시작을 중단했습니다.",
+                },
+                422,
+            )
             return
-        threading.Thread(target=lambda: self.app.sup.restart(graceful=True), daemon=True).start()
+        threading.Thread(
+            target=lambda: self.app.sup.restart(graceful=True), daemon=True
+        ).start()
         self._json({"ok": True, "restarting": True, "clients": counts})
 
     def _lflists_zip(self):
@@ -723,6 +891,7 @@ class Handler(BaseHTTPRequestHandler):
         import io as _io
         import zipfile
         from . import Banlists
+
         entries = Banlists.scan(self.app.st)
         seen = set()
         buf = _io.BytesIO()
@@ -741,8 +910,12 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "금지/제한 목록 파일이 없습니다"}, 404)
             return
         self._log("lflists.zip -> %d files" % len(seen))
-        self._send(200, buf.getvalue(), "application/zip",
-                   {"Content-Disposition": 'attachment; filename="lflists.zip"'})
+        self._send(
+            200,
+            buf.getvalue(),
+            "application/zip",
+            {"Content-Disposition": 'attachment; filename="lflists.zip"'},
+        )
 
     def _put_front(self):
         raw = self._read_body()
@@ -762,10 +935,17 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._log("front.json saved -> %s" % self.app.st.front_json)
         from . import Banlists
+
         room_now = self.app.st.effective_room()
-        self._json({"ok": True, "room": room_now, "overrides": saved,
-                    "banlistHash": Banlists.resolve(self.app.st, room_now.get("banlist")),
-                    "path": self.app.st.front_json})
+        self._json(
+            {
+                "ok": True,
+                "room": room_now,
+                "overrides": saved,
+                "banlistHash": Banlists.resolve(self.app.st, room_now.get("banlist")),
+                "path": self.app.st.front_json,
+            }
+        )
 
     def _sync(self):
         """리포 갱신. `{"name": "<리포>"}` → 그 리포만, 이름이 없으면 **전체 갱신**.
@@ -791,14 +971,25 @@ class Handler(BaseHTTPRequestHandler):
         if out is None:
             self._json({"error": "unknown repo: %s" % name}, 404)
             return
-        _status_cache.update({"at": 0.0, "value": None})     # 다음 상태 조회는 새로 수집
+        _status_cache.update({"at": 0.0, "value": None})  # 다음 상태 조회는 새로 수집
         results = out["results"]
         summary = out["summary"]
-        self._log("sync %s: %d repos, %d changed, %d failed (%dms)" % (
-            ("'%s'" % name) if name else "ALL",
-            summary["total"], summary["changed"], summary["failed"], summary["durationMs"]))
-        payload = {"ok": summary["failed"] == 0, "all": not name,
-                   "summary": summary, "results": results}
+        self._log(
+            "sync %s: %d repos, %d changed, %d failed (%dms)"
+            % (
+                ("'%s'" % name) if name else "ALL",
+                summary["total"],
+                summary["changed"],
+                summary["failed"],
+                summary["durationMs"],
+            )
+        )
+        payload = {
+            "ok": summary["failed"] == 0,
+            "all": not name,
+            "summary": summary,
+            "results": results,
+        }
         if name:
             payload["repo"] = name
             payload["status"] = 200
@@ -811,11 +1002,13 @@ class Handler(BaseHTTPRequestHandler):
                 if snap.get("ok"):
                     cnt = snap["result"]["counts"]
                     payload["cards"] = cnt
-                    self._log("cards snapshot after sync: added=%d changed=%d removed=%d"
-                              % (cnt["added"], cnt["changed"], cnt["removed"]))
+                    self._log(
+                        "cards snapshot after sync: added=%d changed=%d removed=%d"
+                        % (cnt["added"], cnt["changed"], cnt["removed"])
+                    )
                 else:
                     self._log("cards snapshot failed: %s" % snap.get("error"))
-            except Exception as exc:      # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001
                 self._log("cards snapshot error: %s" % exc)
 
         self._json(payload)

@@ -22,7 +22,7 @@
 
 import os
 
-VERSION = "1.10.2"
+VERSION = "1.11.0"
 
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 APP_ROOT = os.path.dirname(PACKAGE_DIR)
